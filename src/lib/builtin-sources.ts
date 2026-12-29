@@ -10,11 +10,11 @@ export const BUILTIN_SOURCES: { name: string; url: string }[] = [
   { name: '暴风资源', url: 'https://bfzyapi.com/api.php/provide/vod' },
   { name: '量子资源', url: 'https://cj.lziapi.com/api.php/provide/vod' },
   { name: '乐播资源', url: 'https://lbapi9.com/api.php/provide/vod' },
-  { name: '索尼资源', url: 'https://suoniapi.com/api.php/provide/vod' },
+  { name: '红牛资源', url: 'https://www.hongniuzy2.com/api.php/provide/vod' },
   { name: '茅台资源', url: 'https://caiji.maotaizy.cc/api.php/provide/vod' },
   { name: '无尽资源', url: 'https://api.wujinapi.me/api.php/provide/vod' },
   { name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod' },
-  { name: '闪电资源', url: 'https://sdzyapi.com/api.php/provide/vod' },
+  { name: '极速资源', url: 'https://jszyapi.com/api.php/provide/vod' },
   { name: '新浪资源', url: 'https://api.xinlangapi.com/xinlangapi.php/provide/vod' },
   { name: '光速资源', url: 'https://api.guangsuapi.com/api.php/provide/vod' },
   ];
