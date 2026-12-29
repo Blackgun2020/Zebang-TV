@@ -11,6 +11,27 @@ function stripBrackets(host: string): string {
   return host.trim().replace(/^\[+|\]+$/g, '');
 }
 
+/** 是否运行在 Cloudflare Workers（workerd）运行时：该环境不支持 undici 自定义连接器与 node:dns */
+const IS_CLOUDFLARE_WORKERS =
+  typeof navigator !== 'undefined' && /Cloudflare-Workers/i.test(navigator.userAgent || '');
+
+/** Workers 环境下的 DNS 解析校验：通过 Cloudflare DoH（JSON 接口）查询 A/AAAA 记录 */
+async function isBlockedByDoH(hostname: string): Promise<boolean> {
+  for (const type of ['A', 'AAAA']) {
+    const res = await fetch(
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(hostname)}&type=${type}`,
+      { headers: { accept: 'application/dns-json' } }
+    );
+    if (!res.ok) continue;
+    const data = (await res.json()) as { Answer?: { type?: number; data?: string }[] };
+    const ips = (data.Answer || [])
+      .filter((a) => a.type === 1 || a.type === 28)
+      .map((a) => a.data || '');
+    if (ips.some((ip) => isPrivateIP(ip))) return true;
+  }
+  return false;
+}
+
 /**
  * IPv4-mapped / IPv4-compatible IPv6 还原为点分十进制，命中不到时返回 null。
  * "::ffff:192.168.1.100" 与 "::ffff:c0a8:164" 都会归一化成 "192.168.1.100"，
@@ -95,6 +116,9 @@ export async function isBlockedByDNS(urlString: string): Promise<boolean> {
     const hostname = stripBrackets(new URL(urlString).hostname);
     if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname) || hostname.includes(':')) {
       return isPrivateIP(hostname);
+    }
+    if (IS_CLOUDFLARE_WORKERS) {
+      return await isBlockedByDoH(hostname);
     }
     const result = await dns.lookup(hostname, { all: true });
     return result.some((r) => isPrivateIP(r.address));
@@ -342,6 +366,13 @@ export function installFetchSSRFProtection(): void {
   ): Promise<Response> {
     const ctx = ssrfStorage.getStore();
     if (!ctx || !ctx.active) {
+      return originalFetch(input, init);
+    }
+
+    // Cloudflare Workers：内置 fetch 本身即受控出网，且 workerd 不支持 undici 自定义
+    // 连接器（ALPNProtocols 等），这里直接走全局 fetch；应用层 SSRF 校验（协议白名单、
+    // 私网 IP 拦截、DoH 解析校验、逐跳重定向校验）仍在外层完整执行。
+    if (IS_CLOUDFLARE_WORKERS) {
       return originalFetch(input, init);
     }
 

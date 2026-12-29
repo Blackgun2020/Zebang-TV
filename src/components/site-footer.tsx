@@ -44,7 +44,7 @@ function useUpstreamUpdate(current: string | null): UpstreamUpdate | null {
       .then((r) => (r.ok ? r.json() : []))
       .then((tags: { name?: string }[]) => {
         const name = tags[0]?.name?.replace(/^v/, '');
-        if (!name || !alive) return;
+        if (!alive) return; if (!name) { setState(null); return; }
         try {
           sessionStorage.setItem(cacheKey, name);
         } catch {
@@ -93,12 +93,12 @@ export function SiteFooter() {
     <footer className="border-t border-line py-4">
       <p className="text-center text-xs text-faint">
         <a
-          href="https://github.com/LibreSpark/LibreTV"
+          href="https://github.com/Blackgun2020/Zebang-TV"
           target="_blank"
           rel="noopener noreferrer"
           className="group relative inline-block cursor-help hover:text-accent"
         >
-          LibreTV{version ? ` v${version}` : ''}
+          Zebang TV{version ? ` v${version}` : ''}
           {version && <UpdateTip update={upstreamUpdate} />}
         </a>
         {' · '}

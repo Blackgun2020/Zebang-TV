@@ -134,6 +134,8 @@ export interface BangumiCalendarResponse {
 }
 
 export interface AuthStatusResponse {
+  /** 部署者通过 DISABLE_AUTH=1 关闭了访问密码（公开站点，无需登录） */
+  authDisabled?: boolean;
   /** 服务器是否配置了 PASSWORD */
   passwordRequired: boolean;
   /** 当前会话是否已验证 */

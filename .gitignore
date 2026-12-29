@@ -12,3 +12,6 @@ vitest-results.json
 .zcode/
 .codebuddy/
 generated-images/
+# OpenNext / Wrangler 构建产物
+.open-next/
+.wrangler/

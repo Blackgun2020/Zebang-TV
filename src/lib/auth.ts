@@ -20,6 +20,15 @@ export function isPasswordConfigured(): boolean {
   return getPassword().length > 0;
 }
 
+/**
+ * 部署者可通过 DISABLE_AUTH=1 关闭访问密码：站点公开访问，所有接口免登录。
+ * 未设置时保持原有行为（必须配置 PASSWORD 且登录后才能使用）。
+ */
+export function isAuthDisabled(): boolean {
+  const v = process.env.DISABLE_AUTH;
+  return v === '1' || (typeof v === 'string' && v.toLowerCase() === 'true');
+}
+
 function getSecret(): string {
   if (process.env.PROXY_SECRET) return process.env.PROXY_SECRET;
   return crypto.createHash('sha256').update(getPassword() + ':libretv::session-salt').digest('hex');
