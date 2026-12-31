@@ -32,9 +32,6 @@ export const BUILTIN_SOURCES: { name: string; url: string }[] = [
   { name: 'U酷影视', url: 'https://api.ukuapi.com/api.php/provide/vod' },
   { name: '百度资源', url: 'https://api.apibdzy.com/api.php/provide/vod' },
   { name: '爱奇艺资源', url: 'https://iqiyizyapi.com/api.php/provide/vod' },
-  { name: '黑料资源', url: 'https://www.heiliaozyapi.com/api.php/provide/vod' },
-  { name: '森林资源', url: 'https://slapibf.com/api.php/provide/vod' },
-  { name: '森林备用', url: 'https://beiyong.slapibf.com/api.php/provide/vod' },
 ];
 
 /** 内置源的域名集合（SSRF 校验时跳过重复 DoH 查询，降低 Workers 子请求消耗） */
