@@ -130,15 +130,60 @@ export const api = {
   ): Promise<SearchResponse> => {
     const signal = opts?.signal;
     const onSource = opts?.onSource;
-    if (!onSource) {
-      return request<SearchResponse>('/api/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ wd, sources, filterAdult }),
-        signal,
-      });
+    // 每批最多 10 个源：Cloudflare Workers Free 每个请求限 50 次子请求，
+    // 拆批并发请求可避免 30 个源一次打满上限（每批独立计数），结果在前端合并。
+    const batches: SourceConfig[][] = [];
+    for (let i = 0; i < sources.length; i += SEARCH_BATCH_SIZE) {
+      batches.push(sources.slice(i, i + SEARCH_BATCH_SIZE));
     }
-    return searchStream(wd, sources, filterAdult, onSource, signal);
+    if (batches.length <= 1) {
+      if (!onSource) {
+        return request<SearchResponse>('/api/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ wd, sources, filterAdult }),
+          signal,
+        });
+      }
+      return searchStream(wd, sources, filterAdult, onSource, signal);
+    }
+
+    const settled = await Promise.allSettled(
+      batches.map((batch) =>
+        onSource
+          ? searchStream(wd, batch, filterAdult, onSource, signal)
+          : request<SearchResponse>('/api/search', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ wd, sources: batch, filterAdult }),
+              signal,
+            })
+      )
+    );
+
+    const responses: SearchResponse[] = [];
+    const failures: SearchFailure[] = [];
+    let firstError: unknown;
+    settled.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        responses.push(result.value);
+        return;
+      }
+      const reason = result.reason;
+      if (reason instanceof DOMException && reason.name === 'AbortError') throw reason;
+      if (firstError === undefined) firstError = reason;
+      const message = reason instanceof Error ? reason.message : '请求失败';
+      for (const src of batches[index]) {
+        failures.push({ sourceKey: src.key, error: message });
+        if (onSource) {
+          onSource({ sourceKey: src.key, ok: false, list: [], error: message, ms: 0 });
+        }
+      }
+    });
+    if (responses.length === 0 && firstError !== undefined) {
+      throw firstError instanceof Error ? firstError : new ApiError('搜索请求失败', 0);
+    }
+    return mergeSearchResponses(responses, wd, failures);
   },
 
   detail: (id: string, source: SourceConfig, signal?: AbortSignal) => {
@@ -318,6 +363,40 @@ export interface SearchFailure {
   sourceKey: string;
   error: string;
   timedOut?: boolean;
+}
+
+/** 单次 /api/search 请求最多携带的源数量（Workers 子请求上限保护） */
+const SEARCH_BATCH_SIZE = 10;
+
+/** 合并多批搜索结果：按源+影片去重，保持精确命中优先、按名称排序 */
+function mergeSearchResponses(
+  responses: SearchResponse[],
+  wd: string,
+  extraFailures: SearchFailure[] = []
+): SearchResponse {
+  const seen = new Set<string>();
+  const list: SearchResultItem[] = [];
+  const failures: SearchFailure[] = [...extraFailures];
+  for (const res of responses) {
+    failures.push(...(res.failures || []));
+    for (const item of res.list || []) {
+      const key = `${item.sourceKey}_${item.vodId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push(item);
+    }
+  }
+  const normalize = (s: string) => s.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+  const target = normalize(wd);
+  list.sort((a, b) => {
+    const aExact = normalize(a.name || '') === target ? 0 : 1;
+    const bExact = normalize(b.name || '') === target ? 0 : 1;
+    if (aExact !== bExact) return aExact - bExact;
+    const byName = (a.name || '').localeCompare(b.name || '', 'zh-Hans-CN');
+    if (byName !== 0) return byName;
+    return (a.sourceName || '').localeCompare(b.sourceName || '', 'zh-Hans-CN');
+  });
+  return { list, failures };
 }
 
 /** 聚合搜索流式消费：逐源回调 + 最终聚合结果（NDJSON 行协议，同 liveProbeStream） */

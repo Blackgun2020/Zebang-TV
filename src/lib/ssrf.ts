@@ -5,6 +5,7 @@ import { lookup as callbackLookup } from 'node:dns';
 import dns from 'node:dns/promises';
 import { Agent, buildConnector, fetch as undiciFetch, ProxyAgent } from 'undici';
 import type { Dispatcher } from 'undici';
+import { isBuiltinSourceHost } from './builtin-sources';
 
 /** 去掉 URL.hostname 对 IPv6 附加的方括号（"[::1]" → "::1"） */
 function stripBrackets(host: string): string {
@@ -118,6 +119,10 @@ export async function isBlockedByDNS(urlString: string): Promise<boolean> {
       return isPrivateIP(hostname);
     }
     if (IS_CLOUDFLARE_WORKERS) {
+      // 内置默认源是部署者写死的公开采集站，跳过 DoH 可把每个源的子请求从 5 次降到 1 次，
+      // 让 30 个源的全量搜索仍稳定低于 Workers Free 每请求 50 次 subrequest 上限。
+      // 重定向到其它域名时仍会在下一跳完整执行校验。
+      if (isBuiltinSourceHost(urlString)) return false;
       return await isBlockedByDoH(hostname);
     }
     const result = await dns.lookup(hostname, { all: true });
