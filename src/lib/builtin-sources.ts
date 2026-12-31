@@ -10,7 +10,6 @@ import type { SourceConfig } from './types';
 export const BUILTIN_SOURCES: { name: string; url: string }[] = [
   { name: '暴风资源', url: 'https://bfzyapi.com/api.php/provide/vod' },
   { name: '量子资源', url: 'https://cj.lziapi.com/api.php/provide/vod' },
-  { name: '乐播资源', url: 'https://lbapi9.com/api.php/provide/vod' },
   { name: '红牛资源', url: 'https://www.hongniuzy2.com/api.php/provide/vod' },
   { name: '新浪资源', url: 'https://api.xinlangapi.com/xinlangapi.php/provide/vod' },
   { name: '光速资源', url: 'https://api.guangsuapi.com/api.php/provide/vod' },
@@ -24,7 +23,6 @@ export const BUILTIN_SOURCES: { name: string; url: string }[] = [
   { name: '电影天堂', url: 'https://caiji.dyttzyapi.com/api.php/provide/vod' },
   { name: '西瓜资源', url: 'https://caiji.xgzyapi.com/api.php/provide/vod' },
   { name: '1080资源库', url: 'https://api.1080zyku.com/inc/apijson.php' },
-  { name: '玉兔资源', url: 'https://apiyutu.com/api.php/provide/vod' },
   { name: '优质资源', url: 'https://api.yzzy-api.com/inc/apijson.php' },
   { name: '360资源', url: 'https://360zy.com/api.php/provide/vod' },
   { name: '爱坤资源', url: 'https://ikunzyapi.com/api.php/provide/vod' },
@@ -36,7 +34,6 @@ export const BUILTIN_SOURCES: { name: string; url: string }[] = [
   { name: '爱奇艺资源', url: 'https://iqiyizyapi.com/api.php/provide/vod' },
   { name: '黑料资源', url: 'https://www.heiliaozyapi.com/api.php/provide/vod' },
   { name: '森林资源', url: 'https://slapibf.com/api.php/provide/vod' },
-  { name: '短剧资源', url: 'https://thzy1.me/api.php/provide/vod' },
   { name: '森林备用', url: 'https://beiyong.slapibf.com/api.php/provide/vod' },
 ];
 
